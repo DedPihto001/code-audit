@@ -8,14 +8,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /service
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt \
+COPY pyproject.toml README.md ./
+COPY app ./app
+RUN pip install --no-cache-dir . \
     && groupadd --system app \
     && useradd --system --gid app --home-dir /home/app app \
     && mkdir -p /data /home/app \
     && chown -R app:app /data /home/app
 
-COPY --chown=app:app app ./app
 COPY --chown=app:app wsgi.py openapi.yaml ./
 
 USER app

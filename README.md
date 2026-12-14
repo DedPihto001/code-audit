@@ -12,7 +12,8 @@
 - Gunicorn;
 - pytest;
 - Docker;
-- OpenAPI 3.1.
+- OpenAPI 3.1;
+- GitHub Actions.
 
 ## Структура проекта
 
@@ -26,9 +27,9 @@ tests/test_api.py  # автоматические тесты
 wsgi.py            # точка входа
 openapi.yaml       # спецификация OpenAPI 3.1
 test_endpoints.py  # smoke-тест запущенного сервиса
+pyproject.toml     # метаданные, зависимости и настройки pytest
 Dockerfile
-requirements.txt
-requirements-dev.txt
+.github/workflows/docker-image.yml  # тесты и автосборка образа
 ```
 
 ## Локальный запуск
@@ -40,7 +41,7 @@ requirements-dev.txt
 ```powershell
 py -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt
+python -m pip install -e ".[dev]"
 python wsgi.py
 ```
 
@@ -49,7 +50,7 @@ python wsgi.py
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
+python -m pip install -e ".[dev]"
 python wsgi.py
 ```
 
@@ -152,6 +153,10 @@ docker stop code-audit
 ```
 
 Внутри контейнера приложение запускается через Gunicorn от непривилегированного пользователя. `HEALTHCHECK` использует `/health`.
+
+## CI/CD
+
+Workflow [`.github/workflows/docker-image.yml`](.github/workflows/docker-image.yml) запускается при отправке изменений в `main`, для pull request и вручную через `workflow_dispatch`. Он устанавливает зависимости из `pyproject.toml`, запускает pytest и собирает Docker-образ `code-audit:ci` с кешированием слоёв. Публикация в registry не выполняется, поэтому секреты Docker Hub или GHCR не требуются.
 
 ## Результаты проверки
 
