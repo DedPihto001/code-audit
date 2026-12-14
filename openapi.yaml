@@ -1,0 +1,244 @@
+openapi: 3.1.0
+info:
+  title: Code Audit User API
+  version: 1.0.0
+  description: Исправленный учебный Flask API с SQLite.
+servers:
+  - url: http://localhost:8080
+    description: Локальный сервер
+paths:
+  /health:
+    get:
+      summary: Проверить сервис и подключение к БД
+      operationId: health
+      responses:
+        '200':
+          description: Сервис работает
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /adduser:
+    post:
+      summary: Создать пользователя
+      operationId: addUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddUserRequest'
+      responses:
+        '201':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddUserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /user/{uid}:
+    get:
+      summary: Получить пользователя по ID
+      operationId: getUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Пользователь найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /activate/{uid}:
+    post:
+      summary: Добавить пользователя в активные
+      operationId: activateUser
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Пользователь активирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivateResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+    get:
+      summary: Добавить пользователя в активные (совместимость)
+      description: Сохранено для урока. В новом коде используйте POST.
+      deprecated: true
+      operationId: activateUserLegacy
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Пользователь активирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivateResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /slow:
+    get:
+      summary: Запустить вычисление в фоне
+      operationId: runSlowTask
+      responses:
+        '202':
+          description: Задача поставлена в очередь
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /wrong:
+    get:
+      summary: Продемонстрировать обработку деления на ноль
+      operationId: wrongExample
+      responses:
+        '500':
+          description: Ожидаемая обработанная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrongResponse'
+components:
+  parameters:
+    UserId:
+      name: uid
+      in: path
+      required: true
+      description: Положительный целочисленный ID пользователя
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+  responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    MethodNotAllowed:
+      description: Метод не поддерживается
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          examples: [not_found]
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
+    AddUserRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          examples: [Alice]
+        tags:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+          examples: [[student]]
+    AddUserResponse:
+      type: object
+      required: [status, id, name, tags]
+      properties:
+        status:
+          type: string
+          const: ok
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+    User:
+      type: object
+      required: [id, name, tags]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+    ActivateResponse:
+      type: object
+      required: [status, active]
+      properties:
+        status:
+          type: string
+          const: ok
+        active:
+          type: array
+          items:
+            type: integer
+            format: int64
+          uniqueItems: true
+    ScheduledResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: scheduled
+    WrongResponse:
+      type: object
+      required: [msg, detail]
+      properties:
+        msg:
+          type: string
+          const: error
+        detail:
+          type: string
+          const: division by zero
